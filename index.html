@@ -11,10 +11,10 @@
   <!-- ════ SECURITY HEADERS (Content Security Policy) ════ -->
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com;
-             script-src 'self' 'unsafe-inline';
+             script-src 'self' 'unsafe-inline' https://gc.zgo.at;
              style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
              img-src 'self' data: https:;
-             connect-src 'none';
+             connect-src https://*.goatcounter.com https://*.workers.dev;
              frame-ancestors 'none';
              form-action 'none';">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
@@ -2408,6 +2408,7 @@
           <span>&copy; <span id="currentYear">2026</span> Shivam Kumar</span>
           <span>&nbsp;&middot;&nbsp; MCA Student at Guru Ghasidas Vishwavidyalaya</span>
         </div>
+        <div id="visitCounter" hidden style="font-size:0.75rem;color:var(--text-muted);">Portfolio visits: <strong id="visitTotal"></strong></div>
       </div>
       <ul class="footer-links">
         <li><a href="https://github.com/shivm44" target="_blank" rel="noopener noreferrer">GitHub</a></li>
@@ -2537,6 +2538,42 @@
 
       sections.forEach(sec => obs.observe(sec));
     }
+  </script>
+  <script>
+    // Visitor counter and visit alert. Open the site once with ?me=1 to exclude your own device.
+    (function () {
+      const GOAT_CODE = 'shivmggv';  // your GoatCounter site code
+      const ALERT_URL = 'https://portfolio-alert.shivmggv.workers.dev/';         // your Cloudflare Worker URL
+      const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+      const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+      const params = new URLSearchParams(location.search);
+      if (params.get('me') === '1') save('owner', '1');
+
+      const base = 'https://' + GOAT_CODE + '.goatcounter.com';
+      fetch(base + '/counter/TOTAL.json')
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(d => {
+          document.getElementById('visitTotal').textContent = d.count;
+          document.getElementById('visitCounter').hidden = false;
+        })
+        .catch(() => {});
+
+      if (location.hostname !== 'shivm44.github.io' || read('owner')) return;
+
+      const tag = document.createElement('script');
+      tag.async = true;
+      tag.src = 'https://gc.zgo.at/count.v5.js';
+      tag.dataset.goatcounter = base + '/count';
+      document.body.appendChild(tag);
+
+      const today = new Date().toDateString();
+      if (ALERT_URL && navigator.sendBeacon && read('alerted') !== today) {
+        save('alerted', today);
+        navigator.sendBeacon(ALERT_URL, JSON.stringify({
+          ref: params.get('ref') || document.referrer || 'direct'
+        }));
+      }
+    })();
   </script>
 </body>
 </html>
